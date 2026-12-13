@@ -161,6 +161,22 @@ async function registerRoutes() {
         });
     }, { prefix: '/api/v1' });
 
+    fastify.get('/api/v1/data-status', async (request, reply) => {
+        let updatedAt = null;
+        try {
+            const doc = await fastify.mongoose.connection.db
+                .collection('ingest_status')
+                .findOne({ _id: 'latest' });
+            if (doc && doc.updatedAt) {
+                updatedAt = new Date(doc.updatedAt).toISOString();
+            }
+        } catch (error) {
+            request.log.warn({ err: error }, 'data-status read failed');
+        }
+        reply.header('Cache-Control', 'no-store');
+        return { updatedAt };
+    });
+
     fastify.get('/health', async () => ({
         status: 'ok',
         timestamp: new Date().toISOString(),
